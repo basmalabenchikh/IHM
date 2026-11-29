@@ -1,26 +1,47 @@
-from dataclasses import dataclass, asdict
 import json
+from dataclasses import dataclass, field, asdict
+from typing import Optional
 
 
 @dataclass
-class Finding:
-    id: str
-    agent: str
-    claim: str
-    evidence: dict
-    severity: str          # High / Medium / Low
-    recommendation: str
-    confidence: float
-    status: str = "possible issue"   # "verified" ila tqaset b pixels
+class Element:
+    kind: str                 # "text" | "input_field" | "button" | "box"
+    bbox: tuple               # (x, y, w, h) in pixels
+    text: str = ""
+    confidence: float = 0.0   # detector confidence (0..1)
+    source: str = ""          # "ocr" | "opencv" | "dom"
 
-    def to_dict(self):
+
+@dataclass
+class Issue:
+    id: str                   # U-01, U-02, ...
+    category: str             # "accessibility" | "layout" | "heuristic" | "interaction"
+    claim: str                # what the problem is
+    evidence: str             # what was actually observed/measured
+    severity: str             # "High" | "Medium" | "Low"
+    recommendation: str
+    confidence: str           # "measured" | "possible issue" | "verified"
+    agent: str = ""
+    bbox: Optional[tuple] = None
+
+
+@dataclass
+class EvalState:
+    image_path: str
+    url: Optional[str] = None
+    out_dir: str = "outputs"
+    elements: list = field(default_factory=list)    # list[Element]
+    issues: list = field(default_factory=list)      # list[Issue]
+    artifacts: dict = field(default_factory=dict)   # e.g. {"annotated": "outputs/annotated.png"}
+
+    def add_issue(self, **kwargs) -> Issue:
+        issue = Issue(id=f"U-{len(self.issues) + 1:02d}", **kwargs)
+        self.issues.append(issue)
+        return issue
+
+    def to_dict(self) -> dict:
         return asdict(self)
 
-
-def findings_to_json(findings, path=None):
-    data = [f.to_dict() for f in findings]
-    text = json.dumps(data, indent=2, ensure_ascii=False)
-    if path:
-        with open(path, "w", encoding="utf-8") as fh:
-            fh.write(text)
-    return text
+    def to_json(self, path: str) -> None:
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(self.to_dict(), f, indent=2, ensure_ascii=False)

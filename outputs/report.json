@@ -1,0 +1,292 @@
+{
+  "image_path": "C:\\Users\\NeonTech\\AppData\\Local\\Temp\\tmpfvc582iy.png",
+  "url": null,
+  "out_dir": "outputs",
+  "elements": [
+    {
+      "kind": "text",
+      "bbox": [
+        31,
+        34,
+        91,
+        21
+      ],
+      "text": "8 InsideBox",
+      "confidence": 0.93,
+      "source": "ocr"
+    },
+    {
+      "kind": "text",
+      "bbox": [
+        120,
+        132,
+        92,
+        11
+      ],
+      "text": "Start your journey",
+      "confidence": 0.96,
+      "source": "ocr"
+    },
+    {
+      "kind": "text",
+      "bbox": [
+        120,
+        156,
+        176,
+        19
+      ],
+      "text": "Sign Up to InsideBox",
+      "confidence": 0.94,
+      "source": "ocr"
+    },
+    {
+      "kind": "text",
+      "bbox": [
+        129,
+        230,
+        88,
+        8
+      ],
+      "text": "example@emailcom",
+      "confidence": 0.82,
+      "source": "ocr"
+    },
+    {
+      "kind": "text",
+      "bbox": [
+        126,
+        272,
+        39,
+        6
+      ],
+      "text": "Password",
+      "confidence": 0.95,
+      "source": "ocr"
+    },
+    {
+      "kind": "text",
+      "bbox": [
+        117,
+        329,
+        239,
+        36
+      ],
+      "text": "[ee",
+      "confidence": 0.51,
+      "source": "ocr"
+    },
+    {
+      "kind": "text",
+      "bbox": [
+        142,
+        425,
+        15,
+        15
+      ],
+      "text": "0",
+      "confidence": 0.81,
+      "source": "ocr"
+    },
+    {
+      "kind": "text",
+      "bbox": [
+        224,
+        427,
+        15,
+        14
+      ],
+      "text": "G",
+      "confidence": 0.68,
+      "source": "ocr"
+    },
+    {
+      "kind": "text",
+      "bbox": [
+        312,
+        425,
+        12,
+        15
+      ],
+      "text": "G",
+      "confidence": 0.48,
+      "source": "ocr"
+    },
+    {
+      "kind": "text",
+      "bbox": [
+        33,
+        553,
+        119,
+        10
+      ],
+      "text": "Have an account? Sign in",
+      "confidence": 0.93,
+      "source": "ocr"
+    },
+    {
+      "kind": "button",
+      "bbox": [
+        115,
+        327,
+        242,
+        39
+      ],
+      "text": "[ee",
+      "confidence": 0.6,
+      "source": "opencv"
+    },
+    {
+      "kind": "input_field",
+      "bbox": [
+        197,
+        413,
+        77,
+        41
+      ],
+      "text": "G",
+      "confidence": 0.6,
+      "source": "opencv"
+    },
+    {
+      "kind": "input_field",
+      "bbox": [
+        113,
+        413,
+        77,
+        40
+      ],
+      "text": "0",
+      "confidence": 0.6,
+      "source": "opencv"
+    },
+    {
+      "kind": "input_field",
+      "bbox": [
+        281,
+        414,
+        77,
+        39
+      ],
+      "text": "G",
+      "confidence": 0.6,
+      "source": "opencv"
+    }
+  ],
+  "issues": [
+    {
+      "id": "U-01",
+      "category": "layout",
+      "claim": "Field without a nearby visible label",
+      "evidence": "No text found above or left of this field within the search distance (only the placeholder 'G' is visible).",
+      "severity": "Medium",
+      "recommendation": "Add a persistent label next to the field; placeholders disappear when typing.",
+      "confidence": "possible issue",
+      "agent": "layout",
+      "bbox": [
+        197,
+        413,
+        77,
+        41
+      ]
+    },
+    {
+      "id": "U-02",
+      "category": "layout",
+      "claim": "Field without a nearby visible label",
+      "evidence": "No text found above or left of this field within the search distance (only the placeholder '0' is visible).",
+      "severity": "Medium",
+      "recommendation": "Add a persistent label next to the field; placeholders disappear when typing.",
+      "confidence": "possible issue",
+      "agent": "layout",
+      "bbox": [
+        113,
+        413,
+        77,
+        40
+      ]
+    },
+    {
+      "id": "U-03",
+      "category": "layout",
+      "claim": "Field without a nearby visible label",
+      "evidence": "No text found above or left of this field within the search distance (only the placeholder 'G' is visible).",
+      "severity": "Medium",
+      "recommendation": "Add a persistent label next to the field; placeholders disappear when typing.",
+      "confidence": "possible issue",
+      "agent": "layout",
+      "bbox": [
+        281,
+        414,
+        77,
+        39
+      ]
+    },
+    {
+      "id": "U-04",
+      "category": "accessibility",
+      "claim": "Low text contrast",
+      "evidence": "Text 'example@emailcom' ~#909090 on ~#fefefe = 3.17:1 (WCAG AA requires 4.5:1). Colours estimated from pixels.",
+      "severity": "Low",
+      "recommendation": "Darken the text colour to reach at least 4.5:1 contrast.",
+      "confidence": "measured",
+      "agent": "accessibility",
+      "bbox": [
+        129,
+        230,
+        88,
+        8
+      ]
+    },
+    {
+      "id": "U-05",
+      "category": "accessibility",
+      "claim": "Low text contrast",
+      "evidence": "Text 'Password' ~#919191 on ~#fdfdfd = 3.10:1 (WCAG AA requires 4.5:1). Colours estimated from pixels.",
+      "severity": "Low",
+      "recommendation": "Darken the text colour to reach at least 4.5:1 contrast.",
+      "confidence": "measured",
+      "agent": "accessibility",
+      "bbox": [
+        126,
+        272,
+        39,
+        6
+      ]
+    },
+    {
+      "id": "U-06",
+      "category": "accessibility",
+      "claim": "Low text contrast",
+      "evidence": "Text '[ee' ~#f9ffff on ~#3a7ff9 = 3.72:1 (WCAG AA requires 4.5:1). Colours estimated from pixels.",
+      "severity": "Low",
+      "recommendation": "Darken the text colour to reach at least 4.5:1 contrast.",
+      "confidence": "measured",
+      "agent": "accessibility",
+      "bbox": [
+        117,
+        329,
+        239,
+        36
+      ]
+    },
+    {
+      "id": "U-07",
+      "category": "accessibility",
+      "claim": "Low text contrast",
+      "evidence": "Text 'Have an account? Sign in' ~#4e7ec9 on ~#fefefe = 4.04:1 (WCAG AA requires 4.5:1). Colours estimated from pixels.",
+      "severity": "Low",
+      "recommendation": "Darken the text colour to reach at least 4.5:1 contrast.",
+      "confidence": "measured",
+      "agent": "accessibility",
+      "bbox": [
+        33,
+        553,
+        119,
+        10
+      ]
+    }
+  ],
+  "artifacts": {
+    "annotated": "outputs\\annotated.png"
+  }
+}

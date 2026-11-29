@@ -1,12 +1,13 @@
+from collections import defaultdict
+from pathlib import Path
 import os
-import re
 import shutil
 
 import cv2
 import numpy as np
 import pytesseract
-from PIL import ImageDraw
 
+from state import Element, EvalState
 
 def _configure_tesseract():
     env_path = os.environ.get("TESSERACT_CMD")
@@ -25,177 +26,147 @@ MIN_CONF = 20
 LOW_CONF = 60
 
 
-def extract_text_from_image(image):
-    rgb = np.array(image.convert("RGB"))
-    gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
-    gray = cv2.resize(gray, None, fx=OCR_SCALE, fy=OCR_SCALE,
-                      interpolation=cv2.INTER_CUBIC)
-    results = pytesseract.image_to_data(
-        gray, output_type=pytesseract.Output.DICT)
+def ocr_text(img, scale=2, min_conf=30):
+    """Return one Element per text line. OCR is uncertain: we keep the confidence."""
+    big = cv2.resize(img, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
+    gray = cv2.cvtColor(big, cv2.COLOR_BGR2GRAY)
+    data = pytesseract.image_to_data(
+        gray, output_type=pytesseract.Output.DICT, config="--psm 11"
+    )
+
+    lines = defaultdict(list)
+    for i, raw in enumerate(data["text"]):
+        text = raw.strip()
+        try:
+            conf = float(data["conf"][i])
+        except ValueError:
+            conf = -1
+        if not text or conf < min_conf:
+            continue
+        key = (data["block_num"][i], data["par_num"][i], data["line_num"][i])
+        lines[key].append(i)
 
     elements = []
-    for i in range(len(results["text"])):
-        text = results["text"][i].strip()
-        confidence = float(results["conf"][i])
-        if not text or confidence < MIN_CONF:
-            continue
-        elements.append({
-            "text": text,
-            "x": int(results["left"][i] / OCR_SCALE),
-            "y": int(results["top"][i] / OCR_SCALE),
-            "width": int(results["width"][i] / OCR_SCALE),
-            "height": int(results["height"][i] / OCR_SCALE),
-            "confidence": confidence,
-            "low_confidence": confidence < LOW_CONF,
-        })
+    for idx in lines.values():
+        idx.sort(key=lambda i: data["left"][i])
+        x1 = min(data["left"][i] for i in idx)
+        y1 = min(data["top"][i] for i in idx)
+        x2 = max(data["left"][i] + data["width"][i] for i in idx)
+        y2 = max(data["top"][i] + data["height"][i] for i in idx)
+        bbox = (int(x1 / scale), int(y1 / scale), int((x2 - x1) / scale), int((y2 - y1) / scale))
+        text = " ".join(data["text"][i].strip() for i in idx)
+        conf = float(np.mean([float(data["conf"][i]) for i in idx])) / 100
+        elements.append(Element("text", bbox, text, round(conf, 2), "ocr"))
     return elements
 
-
-def _iou(a, b):
-    ix = max(0, min(a["x"] + a["width"], b["x"] + b["width"]) - max(a["x"], b["x"]))
-    iy = max(0, min(a["y"] + a["height"], b["y"] + b["height"]) - max(a["y"], b["y"]))
+def iou(a, b):
+    ax, ay, aw, ah = a
+    bx, by, bw, bh = b
+    ix = max(0, min(ax + aw, bx + bw) - max(ax, bx))
+    iy = max(0, min(ay + ah, by + bh) - max(ay, by))
     inter = ix * iy
-    union = a["width"] * a["height"] + b["width"] * b["height"] - inter
-    return inter / union if union else 0.0
+    union = aw * ah + bw * bh - inter
+    return inter / union if union else 0
 
 
-def remove_duplicates(components, threshold=0.7):
-    # largest first, so the outer border wins over the inner one
-    ordered = sorted(components, key=lambda c: -c["width"] * c["height"])
-    filtered = []
-    for current in ordered:
-        if all(_iou(current, other) < threshold for other in filtered):
-            filtered.append(current)
-    return filtered
+def nms_boxes(boxes, thr=0.6):
+    """Remove duplicate boxes (a border produces an inner and an outer contour)."""
+    kept = []
+    for b in sorted(boxes, key=lambda b: b[2] * b[3], reverse=True):
+        if all(iou(b, k) < thr for k in kept):
+            kept.append(b)
+    return kept
 
 
-def detect_ui_components(image):
-    img_w, img_h = image.size
-    gray = cv2.cvtColor(np.array(image.convert("RGB")), cv2.COLOR_RGB2GRAY)
-    gray = cv2.GaussianBlur(gray, (3, 3), 0)
-    edges = cv2.Canny(gray, 30, 100)
-    edges = cv2.morphologyEx(edges, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
+def detect_boxes(img, min_w=40, min_h=18, max_area_ratio=0.15, min_extent=0.85):
+    """Find rectangular regions (fields, buttons) with Canny + contours."""
+    h_img, w_img = img.shape[:2]
+    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    edges = cv2.Canny(gray, 30, 120)
+    edges = cv2.dilate(edges, np.ones((3, 3), np.uint8), iterations=1)
     contours, _ = cv2.findContours(edges, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
 
-    min_w, max_w = 0.07 * img_w, 0.75 * img_w
-    min_h, max_h = 0.015 * img_w, 0.12 * img_w
-
-    components = []
-    for contour in contours:
-        x, y, w, h = cv2.boundingRect(contour)
-        if not (min_w <= w <= max_w and min_h <= h <= max_h):
+    boxes = []
+    for c in contours:
+        x, y, w, h = cv2.boundingRect(c)
+        if w < min_w or h < min_h:
             continue
-        if not (1.5 <= w / float(h) <= 12):
+        if w * h > max_area_ratio * w_img * h_img:   # ignore page / card / navbar
             continue
-        if cv2.contourArea(contour) / float(w * h) < 0.8:
+        extent = cv2.contourArea(c) / float(w * h)
+        if extent < min_extent:                       # letters/words are not rectangles
             continue
-        components.append({"type": "rectangle_candidate",
-                           "x": x, "y": y, "width": w, "height": h})
-
-    components = remove_duplicates(components)
-    components.sort(key=lambda c: (c["y"], c["x"]))
-    return components
+        boxes.append((x, y, w, h))
+    return nms_boxes(boxes)
 
 
-def read_component_text(image, component, margin=3):
-    x, y = component["x"] + margin, component["y"] + margin
-    w, h = component["width"] - 2 * margin, component["height"] - 2 * margin
-    if w <= 0 or h <= 0:
-        return ""
-    gray = cv2.cvtColor(np.array(image.convert("RGB")), cv2.COLOR_RGB2GRAY)
-    crop = gray[y:y + h, x:x + w]
-    if crop.size == 0:
-        return ""
-    if crop.mean() < 140:
-        crop = 255 - crop
-    crop = cv2.normalize(crop, None, 0, 255, cv2.NORM_MINMAX)
-    crop = cv2.resize(crop, None, fx=3, fy=3, interpolation=cv2.INTER_CUBIC)
-    _, crop = cv2.threshold(crop, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
-    crop = cv2.copyMakeBorder(crop, 10, 10, 10, 10, cv2.BORDER_CONSTANT, value=255)
-    return pytesseract.image_to_string(crop, config="--psm 7").strip().lower()
+def classify_box(img, box):
+    """Filled coloured/dark interior -> button. Light interior -> input field."""
+    x, y, w, h = box
+    pad = max(3, int(min(w, h) * 0.15))
+    inner = img[y + pad:y + h - pad, x + pad:x + w - pad]
+    if inner.size == 0:
+        return "box"
+    mean_bgr = inner.reshape(-1, 3).mean(axis=0).astype(np.uint8)
+    _, sat, val = cv2.cvtColor(np.uint8([[mean_bgr]]), cv2.COLOR_BGR2HSV)[0][0]
+    if sat > 80 or val < 120:
+        return "button"
+    if val > 200 and sat < 40:
+        return "input_field"
+    return "box"
 
 
-BUTTON_WORDS = ["submit", "cancel", "sign in", "log in", "login", "register",
-                "save", "next", "continue", "back", "send", "search"]
-SELECT_WORDS = ["choose", "select"]
-PLACEHOLDER_PATTERN = r"enter|dd/mm|yyyy|type here|e\.g\."
+def attach_text(elements):
+    """Give each box the OCR text that lies inside it (button label, placeholder)."""
+    texts = [e for e in elements if e.kind == "text"]
+    for e in elements:
+        if e.kind == "text":
+            continue
+        x, y, w, h = e.bbox
+        inside = [
+            t for t in texts
+            if x <= t.bbox[0] + t.bbox[2] / 2 <= x + w and y <= t.bbox[1] + t.bbox[3] / 2 <= y + h
+        ]
+        inside.sort(key=lambda t: t.bbox[0])
+        e.text = " ".join(t.text for t in inside)
 
 
-def _has_word(text, words):
-    return any(re.search(r"\b" + re.escape(w) + r"\b", text) for w in words)
-
-
-def classify_ui_components(components, text_elements, image=None):
-    classified = []
-    for component in components:
-        x, y = component["x"], component["y"]
-        w, h = component["width"], component["height"]
-
-        inside_text = []
-        for element in text_elements:
-            tx, ty = element["x"], element["y"]
-            tw, th = element["width"], element["height"]
-            ix = max(0, min(x + w, tx + tw) - max(x, tx))
-            iy = max(0, min(y + h, ty + th) - max(y, ty))
-            text_area = tw * th
-            if text_area > 0 and (ix * iy) / text_area >= 0.5:
-                inside_text.append(element["text"].lower())
-
-        text = " ".join(inside_text)
-        text_source = "page_ocr"
-        if not text and image is not None:
-            text = read_component_text(image, component)
-            text_source = "region_ocr" if text else "none"
-        ratio = w / float(h)
-
-        if "password" in text:
-            label = "Password Field"
-        elif _has_word(text, SELECT_WORDS):
-            label = "Dropdown Candidate"
-        elif re.search(PLACEHOLDER_PATTERN, text):
-            label = "Input Field"
-        elif _has_word(text, BUTTON_WORDS):
-            label = "Button"
-        elif "forgot" in text:
-            label = "Link Candidate"
-        elif not text and 4 <= ratio <= 12:
-            label = "Input Field (empty, candidate)"
-        else:
-            label = "Unknown"
-
-        new_component = component.copy()
-        new_component["type"] = label
-        new_component["text"] = text
-        new_component["text_source"] = text_source
-        new_component["status"] = "candidate"
-        classified.append(new_component)
-    return classified
-
-
-TYPE_COLORS = {
-    "Button": "green",
-    "Input Field": "blue",
-    "Password Field": "blue",
-    "Dropdown Candidate": "purple",
-    "Link Candidate": "teal",
+# ------------------------------------------------------- annotation
+COLORS = {  # BGR
+    "text": (200, 120, 0),
+    "input_field": (0, 160, 0),
+    "button": (0, 120, 255),
+    "box": (150, 150, 150),
 }
 
 
-def draw_bounding_boxes(image, elements, components=None):
-    annotated_image = image.copy()
-    draw = ImageDraw.Draw(annotated_image)
+def annotate(img, elements, out_path):
+    out = img.copy()
+    for e in elements:
+        x, y, w, h = e.bbox
+        color = COLORS.get(e.kind, (150, 150, 150))
+        cv2.rectangle(out, (x, y), (x + w, y + h), color, 1 if e.kind == "text" else 2)
+        if e.kind != "text":
+            cv2.putText(out, e.kind, (x, max(y - 4, 10)), cv2.FONT_HERSHEY_SIMPLEX, 0.4, color, 1)
+    Path(out_path).parent.mkdir(parents=True, exist_ok=True)
+    cv2.imwrite(str(out_path), out)
 
-    for element in elements:
-        x, y = element["x"], element["y"]
-        w, h = element["width"], element["height"]
-        color = "orange" if element.get("low_confidence") else "red"
-        draw.rectangle([x, y, x + w, y + h], outline=color, width=1)
 
-    for comp in components or []:
-        x, y = comp["x"], comp["y"]
-        w, h = comp["width"], comp["height"]
-        color = TYPE_COLORS.get(comp["type"].split(" (")[0], "gray")
-        draw.rectangle([x, y, x + w, y + h], outline=color, width=2)
-        draw.text((x + 2, max(0, y - 12)), comp["type"], fill=color)
+# ------------------------------------------------------------ agent
+def perception_agent(state: EvalState) -> EvalState:
+    img = cv2.imread(state.image_path)
+    if img is None:
+        raise FileNotFoundError(f"Cannot read image: {state.image_path}")
 
-    return annotated_image
+    texts = ocr_text(img)
+    boxes = [
+        Element(classify_box(img, b), b, confidence=0.6, source="opencv")
+        for b in detect_boxes(img)
+    ]
+    state.elements = texts + boxes
+    attach_text(state.elements)
+
+    out_path = Path(state.out_dir) / "annotated.png"
+    annotate(img, state.elements, out_path)
+    state.artifacts["annotated"] = str(out_path)
+    return state
