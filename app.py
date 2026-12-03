@@ -1,55 +1,106 @@
-import json
-import tempfile
-from pathlib import Path
-
 import streamlit as st
+from PIL import Image
+from agents.accessibility import analyze_accessibility
+from agents.perception import (
+    extract_text_from_image,
+    detect_ui_components,
+    classify_ui_components,
+    draw_bounding_boxes,
+)
+from agents.layout import analyze_layout
+from state import findings_to_json
 
-from pipeline import run_pipeline
+st.set_page_config(page_title="AI Usability Evaluator", page_icon="🔍", layout="wide")
+st.title("AI Usability Evaluator")
+st.write("Analyze your interface and detect usability problems.")
 
-st.set_page_config(page_title="Usability Evaluator", layout="wide")
-st.title("Agentic Usability Evaluator")
-st.caption("Draft findings require human confirmation; screenshot-only evidence has limitations.")
+uploaded_file = st.file_uploader("Upload a screenshot", type=["png", "jpg", "jpeg"])
 
-uploaded = st.file_uploader("Upload a screenshot", type=["png", "jpg", "jpeg"])
+if uploaded_file is not None:
+    image = Image.open(uploaded_file).convert("RGB")
 
-# New file uploaded -> forget the previous results
-file_key = f"{uploaded.name}-{uploaded.size}" if uploaded else None
-if st.session_state.get("file_key") != file_key:
-    st.session_state["file_key"] = file_key
-    st.session_state.pop("state", None)
+    st.subheader("Uploaded Screenshot")
+    st.image(image, width="stretch")
 
-if uploaded and st.button("Analyse", type="primary"):
-    with tempfile.NamedTemporaryFile(delete=False, suffix=Path(uploaded.name).suffix) as tmp:
-        tmp.write(uploaded.getvalue())
-        img_path = Path(tmp.name)
-    try:
-        with st.spinner("Running agents..."):
-            st.session_state["state"] = run_pipeline(str(img_path))
-    except Exception as exc:                      
-        st.error(f"Analysis failed: {exc}")
-    finally:
-        img_path.unlink(missing_ok=True)
+    if st.button("Analyze Interface"):
+        with st.spinner("Analyzing interface..."):
+            text_elements = extract_text_from_image(image)
+            candidates = detect_ui_components(image)
+            components = classify_ui_components(candidates, text_elements, image)
+            layout_results = analyze_layout(components,image)
+            accessibility_results = analyze_accessibility(
+               image,
+               components,
+               text_elements
+            )
+            result_image = draw_bounding_boxes(image, text_elements, components)
+            
+        st.session_state["result"] = {
+            "text_elements": text_elements,
+            "components": components,
+            "layout_results": layout_results,
+            "result_image": result_image,
+            "accessibility_results": accessibility_results,
+        }
 
+    res = st.session_state.get("result")
+    if res:
+        text_elements = res["text_elements"]
+        components = res["components"]
+        layout_results = res["layout_results"]
+        accessibility_results = res["accessibility_results"]
+        st.success("Analysis completed!")
 
-state = st.session_state.get("state")
-if state:
-    left, right = st.columns(2)
-    left.subheader("Detected elements")
-    left.image(state.artifacts["annotated"])
+        col1, col2 = st.columns(2)
+        with col1:
+            st.subheader("Detected Components")
+            st.image(res["result_image"], width="stretch")
+        with col2:
+            st.subheader("OCR Analysis")
+            if text_elements:
+                for item in text_elements:
+                    st.write(f"Text: {item['text']}")
+            else:
+                st.warning("No text detected.")
 
-    right.subheader(f"Issues ({len(state.issues)})")
-    icons = {"High": "🔴", "Medium": "🟠", "Low": "🟡"}
-    for i in state.issues:
-        with right.expander(f"{icons.get(i.severity, '⚪')} {i.id} - {i.claim} [{i.severity}]"):
-            st.write(f"**Evidence:** {i.evidence}")
-            st.write(f"**Recommendation:** {i.recommendation}")
-            st.write(f"**Confidence:** {i.confidence}  |  **Agent:** {i.agent}")
-    if not state.issues:
-        right.info("No issue found by the current checks.")
+        st.subheader("UI Components")
+        if components:
+            for c in components:
+                st.write(f"**{c['type']}** — {c.get('text') or 'No text'}")
+                st.caption(f"Position: ({c['x']}, {c['y']}) | "
+                           f"Size: {c['width']} x {c['height']}")
+        else:
+            st.warning("No UI components detected.")
 
-    st.download_button(
-        "Download JSON report",
-        json.dumps(state.to_dict(), indent=2, ensure_ascii=False),
-        file_name="report.json",
-        mime="application/json",
-    )
+        st.subheader("Layout Analysis")
+        if len(components) < 2:
+            st.warning("Not enough recognized components for layout analysis.")
+        elif not layout_results:
+            st.success("No layout issues detected.")
+        else:
+            for f in layout_results:
+                st.markdown(f"**{f.id} — {f.claim}** ({f.severity})")
+                st.caption(f"{f.status} | confidence {f.confidence}")
+                st.write(f"Recommendation: {f.recommendation}")
+                st.json(f.evidence)
+
+        st.download_button(
+            "Download JSON report",
+            findings_to_json(layout_results),
+            file_name="report.json",
+            mime="application/json",
+        )
+        st.subheader("Accessibility Analysis")
+
+        if not accessibility_results:
+           st.success("No accessibility issues detected.")
+        else:
+         for f in accessibility_results:
+          st.markdown(
+            f"**{f.id} — {f.claim}** ({f.severity})"
+        )
+        st.caption(
+            f"{f.status} | confidence {f.confidence}"
+        )
+        st.write("Recommendation:", f.recommendation)
+        st.json(f.evidence)
