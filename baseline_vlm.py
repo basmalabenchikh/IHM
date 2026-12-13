@@ -4,9 +4,9 @@ same categories and same metrics as evaluate.py (fair comparison).
 
 Usage:
     pip install anthropic
-    set ANTHROPIC_API_KEY=...            (Windows)   /  export ANTHROPIC_API_KEY=...
-    python baseline_vlm.py               # runs the baseline (RUNS repetitions)
-    python baseline_vlm.py --compare     # prints agentic vs baseline side by side
+    set ANTHROPIC_API_KEY=...            
+    python baseline_vlm.py               
+    python baseline_vlm.py --compare     
 """
 import argparse
 import base64
