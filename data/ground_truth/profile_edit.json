@@ -1,0 +1,10 @@
+{
+  "image": "profile_edit.png",
+  "page": "pages/profile_edit.html",
+  "issues": [
+    {
+      "category": "layout",
+      "note": "Second and fourth fields are shifted ~8px to the right of the column edge"
+    }
+  ]
+}

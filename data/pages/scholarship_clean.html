@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Scholarship application</title><style>*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#f1f5f9;color:#0f172a}
+header{background:#1e3a8a;color:#fff;padding:18px 40px;display:flex;justify-content:space-between;font-size:16px;font-weight:bold}
+header nav span{margin-left:18px;font-weight:normal;font-size:14px}
+.card{background:#fff;width:820px;margin:24px auto;padding:28px 32px;border:1px solid #cbd5e1;border-radius:12px}
+h1{font-size:24px;margin:0 0 6px}
+.sub{font-size:14px;color:#334155;margin:0 0 18px}
+.grid{display:grid;grid-template-columns:1fr 1fr;column-gap:32px;row-gap:18px}
+.one{width:362px}
+label{display:block;font-size:13px;color:#1e293b;margin-bottom:4px}
+input,select{width:100%;height:40px;border:1px solid #94a3b8;border-radius:4px;padding:0 10px;background:#fff;font-size:14px;color:#0f172a}
+input::placeholder{color:#475569;opacity:1}
+select{color:#475569}
+.actions{margin-top:24px;display:flex;gap:16px;align-items:center}
+button{font-size:14px;font-weight:bold;color:#fff;border:0;height:44px;min-width:130px;cursor:pointer}
+.note{font-size:13px;color:#334155;margin-top:14px}
+.msg{font-size:13px;color:#b91c1c;margin-top:12px}.msg:empty{display:none}
+</style></head><body><header><div>SCHOLARSHIP OFFICE</div><nav><span>Home</span><span>Help</span><span>Log in</span></nav></header><div class="card"><h1>Scholarship application</h1><div class="sub">Step 1 of 3 - Eligibility check</div><form novalidate><div class="grid"><div style=""><label for="s">Student ID number *</label><input id="s" type="text" placeholder="e.g. 20231234"></div><div style=""><label for="g">Grade point average *</label><input id="g" type="text" placeholder="e.g. 3.4 out of 4"></div><div style=""><label for="em">University email address *</label><input id="em" type="text" placeholder="name@university.dz"></div><div style=""><label for="pr">Study programme *</label><select id="pr"><option value="">Select your programme</option><option>Option A</option><option>Option B</option></select></div></div><div class="actions"><button type="submit" style="background:#2563eb;border-radius:6px;">Apply now</button></div><div class="note">* Required field</div><div id="msg" class="msg" role="alert"></div></form></div><script>document.querySelector('form').addEventListener('submit',function(e){e.preventDefault();document.getElementById('msg').textContent='Please complete all required fields.';});</script></body></html>

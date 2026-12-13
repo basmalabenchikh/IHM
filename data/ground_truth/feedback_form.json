@@ -1,0 +1,10 @@
+{
+  "image": "feedback_form.png",
+  "page": "pages/feedback_form.html",
+  "issues": [
+    {
+      "category": "placeholder",
+      "note": "The same generic placeholder 'Type here' is used in all four fields"
+    }
+  ]
+}

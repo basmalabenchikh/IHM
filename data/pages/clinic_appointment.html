@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Book an appointment</title><style>*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#f1f5f9;color:#0f172a}
+header{background:#0f766e;color:#fff;padding:18px 40px;display:flex;justify-content:space-between;font-size:16px;font-weight:bold}
+header nav span{margin-left:18px;font-weight:normal;font-size:14px}
+.card{background:#fff;width:820px;margin:24px auto;padding:28px 32px;border:1px solid #cbd5e1;border-radius:12px}
+h1{font-size:24px;margin:0 0 6px}
+.sub{font-size:14px;color:#334155;margin:0 0 18px}
+.grid{display:grid;grid-template-columns:1fr 1fr;column-gap:32px;row-gap:18px}
+.one{width:362px}
+label{display:block;font-size:13px;color:#1e293b;margin-bottom:4px}
+input,select{width:100%;height:40px;border:1px solid #94a3b8;border-radius:4px;padding:0 10px;background:#fff;font-size:14px;color:#0f172a}
+input::placeholder{color:#475569;opacity:1}
+select{color:#475569}
+.actions{margin-top:24px;display:flex;gap:16px;align-items:center}
+button{font-size:14px;font-weight:bold;color:#fff;border:0;height:44px;min-width:130px;cursor:pointer}
+.note{font-size:13px;color:#334155;margin-top:14px}
+.msg{font-size:13px;color:#b91c1c;margin-top:12px}.msg:empty{display:none}
+</style></head><body><header><div>CITY CLINIC</div><nav><span>Home</span><span>Help</span><span>Log in</span></nav></header><div class="card"><h1>Book an appointment</h1><div class="sub">Fill in your details to reserve a visit.</div><form novalidate><div class="grid"><div style=""><label for="n">Name</label><input id="n" type="text" placeholder="e.g. Ahmed Benali"></div><div style=""><label for="d">Date</label><input id="d" type="text" placeholder="DD/MM/YYYY"></div><div style=""><label for="p">Phone</label><input id="p" type="text" placeholder="0555 12 34 56"></div><div style=""><label for="dep">Department</label><select id="dep"><option value="">Select a department</option><option>Option A</option><option>Option B</option></select></div></div><div class="actions"><button type="submit" style="background:#0f766e;border-radius:6px;min-width:180px;">Book appointment</button></div><div id="msg" class="msg" role="alert"></div></form></div></body></html>

@@ -1,0 +1,18 @@
+{
+  "image": "clinic_appointment.png",
+  "page": "pages/clinic_appointment.html",
+  "issues": [
+    {
+      "category": "required",
+      "note": "No required-field marker"
+    },
+    {
+      "category": "feedback",
+      "note": "No progress or confirmation state visible"
+    },
+    {
+      "category": "labels",
+      "note": "One-word labels (Name, Date, Phone) are short and ambiguous"
+    }
+  ]
+}

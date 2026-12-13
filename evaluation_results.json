@@ -1,0 +1,64 @@
+{
+  "per_image": [
+    {
+      "image": "clinic_appointment.png",
+      "P/R/F1": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "FP": [],
+      "FN": [],
+      "stable": true
+    },
+    {
+      "image": "feedback_form.png",
+      "P/R/F1": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "FP": [],
+      "FN": [],
+      "stable": true
+    },
+    {
+      "image": "job_application.png",
+      "P/R/F1": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "FP": [],
+      "FN": [],
+      "stable": true
+    },
+    {
+      "image": "profile_edit.png",
+      "P/R/F1": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "FP": [],
+      "FN": [],
+      "stable": true
+    },
+    {
+      "image": "scholarship_clean.png",
+      "P/R/F1": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "FP": [],
+      "FN": [],
+      "stable": true
+    }
+  ],
+  "micro": [
+    1.0,
+    1.0,
+    1.0
+  ]
+}

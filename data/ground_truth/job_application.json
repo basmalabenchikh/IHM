@@ -1,0 +1,14 @@
+{
+  "image": "job_application.png",
+  "page": "pages/job_application.html",
+  "issues": [
+    {
+      "category": "buttons",
+      "note": "Three buttons with different colours, radii, heights and capitalisation"
+    },
+    {
+      "category": "contrast",
+      "note": "Placeholders are very pale (~1.7:1); white text on the green (~3.3:1) and cyan (~3.7:1) buttons is also below 4.5:1"
+    }
+  ]
+}
